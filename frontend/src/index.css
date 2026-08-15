@@ -336,3 +336,74 @@ h1, h2, h3, h4, h5, h6 {
     border-top: 1px solid var(--border-color);
   }
 }
+@media (max-width: 640px) {
+  .main-content {
+    margin-left: 80px;
+    padding: 1rem;
+    padding-bottom: 1rem;
+  }
+
+  .sidebar {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: 70px;
+    height: 100vh;
+    flex-direction: column;
+    border-right: 1px solid var(--border-color);
+    border-top: none;
+  }
+
+  /* Hide CareerNav logo text */
+  .sidebar .logo-text {
+    display: none;
+  }
+
+  .sidebar > div:first-child {
+    padding: 1rem 0.5rem !important;
+    justify-content: center;
+  }
+
+  .sidebar nav {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding: 0.75rem 0.4rem !important;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .sidebar nav a {
+    width: 48px !important;
+    height: 48px;
+    min-width: 48px;
+    justify-content: center !important;
+    padding: 0.65rem !important;
+    margin-bottom: 0.4rem !important;
+  }
+
+  .sidebar nav .link-text {
+    display: none !important;
+  }
+
+  .sidebar nav .badge {
+    display: none !important;
+  }
+
+  .sidebar > div:last-child {
+    padding: 0.5rem !important;
+  }
+
+  .sidebar > div:last-child button {
+    width: 48px !important;
+    height: 48px;
+    justify-content: center !important;
+    padding: 0.65rem !important;
+  }
+
+  .sidebar > div:last-child .link-text {
+    display: none !important;
+  }
+}
