@@ -1,79 +1,213 @@
 /**
  * AI Career Assistant Service Abstraction
- * Connects to Google Gemini API if GEMINI_API_KEY is set, otherwise uses
- * an intelligent profile-aware fallback that gives specific, personalized answers.
+ * Supports only the intended student-career questions.
  */
 
 let GoogleGenerativeAI = null;
+
 try {
-  GoogleGenerativeAI = require('@google/generative-ai').GoogleGenerativeAI;
+  GoogleGenerativeAI =
+    require('@google/generative-ai').GoogleGenerativeAI;
 } catch (_) {
-  // Package not installed — fallback engine will be used automatically
+  // Fallback engine will be used automatically
 }
 
 const processAIChat = async (userMessage, studentProfile = {}) => {
   const apiKey = process.env.GEMINI_API_KEY;
 
   const name = studentProfile.name || 'Student';
-  const targetRole = studentProfile.targetRole || 'Full Stack Developer';
-  const goals = (studentProfile.goals || ['Placements', 'Hackathons']).join(', ');
-  const studyHours = studentProfile.dailyStudyTimeHours || 4;
-  const weakSubjects = (studentProfile.weakSubjects || ['DBMS', 'Computer Networks']).join(', ');
-  const progLangs = (studentProfile.programmingLanguages || ['JavaScript', 'C++']).join(', ');
-  const techSkills = (studentProfile.technicalSkills || ['React', 'Node.js', 'MongoDB', 'DSA']).join(', ');
+  const targetRole =
+    studentProfile.targetRole || 'Full Stack Developer';
+  const goals = (
+    studentProfile.goals || ['Placements', 'Hackathons']
+  ).join(', ');
+  const studyHours =
+    studentProfile.dailyStudyTimeHours || 4;
+  const weakSubjects = (
+    studentProfile.weakSubjects || ['DBMS', 'Computer Networks']
+  ).join(', ');
+  const progLangs = (
+    studentProfile.programmingLanguages || ['JavaScript', 'C++']
+  ).join(', ');
+  const techSkills = (
+    studentProfile.technicalSkills || [
+      'React',
+      'Node.js',
+      'MongoDB',
+      'DSA'
+    ]
+  ).join(', ');
 
-  // ── GEMINI API PATH ──────────────────────────────────────────────────────────
+  const q = String(userMessage || '').toLowerCase().trim();
+
+  // ============================================================
+  // GEMINI API
+  // ============================================================
+
   if (apiKey && GoogleGenerativeAI) {
     try {
       const genAI = new GoogleGenerativeAI(apiKey);
-      const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
 
-      const prompt = `You are the AI Student Career Navigator assistant for ${name}.
+      const model = genAI.getGenerativeModel({
+        model: 'gemini-1.5-flash'
+      });
 
-STUDENT PROFILE:
+      const prompt = `
+You are the AI Student Career Navigator for ${name}.
+
+You are ONLY designed to help with these five types of questions:
+
+1. What should I learn next?
+2. I am weak in DSA. Give me a 30-day plan.
+3. Which GATE subject should I focus on?
+4. How should I prepare for a hackathon?
+5. Am I ready for a technical interview?
+
+Student Profile:
 - Target Role: ${targetRole}
-- Active Goals: ${goals}
-- Daily Study Budget: ${studyHours} hours/day
-- Known Languages: ${progLangs}
+- Goals: ${goals}
+- Daily Study Time: ${studyHours} hours/day
+- Programming Languages: ${progLangs}
 - Technical Skills: ${techSkills}
-- Identified Weak Subjects: ${weakSubjects}
+- Weak Subjects: ${weakSubjects}
 
-RULES:
-1. Give highly specific, actionable career advice using the student's exact profile data above.
-2. Always reference their target role "${targetRole}" and weak subjects "${weakSubjects}".
-3. Format responses clearly with bullet points or numbered steps.
-4. Keep tone encouraging, professional, and college-student-friendly.
+STRICT RULES:
 
-Student Question: ${userMessage}`;
+- Understand the actual user question before answering.
+- Only answer questions related to the five supported areas above.
+- Variations of those questions are allowed.
+- Do NOT randomly answer with DSA, GATE, interview, hackathon, or career information when the user's question is unrelated.
+- If the user says hi, hello, hey, hii, bro, etc., greet them naturally and show the five supported question types.
+- If the user says "how are you", respond naturally and then show the five supported question types.
+- If the user asks something unrelated, politely tell them that the assistant currently supports only the five question types.
+- Do not force the student's profile into unrelated questions.
+- Give personalized answers when the question matches one of the five supported areas.
+- Keep answers clear and useful for a college student.
+
+The five supported questions are:
+
+• What should I learn next?
+• I am weak in DSA. Give me a 30-day plan.
+• Which GATE subject should I focus on?
+• How should I prepare for a hackathon?
+• Am I ready for a technical interview?
+
+User message:
+${userMessage}
+`;
 
       const result = await model.generateContent(prompt);
+
       return result.response.text();
     } catch (err) {
-      console.warn('⚠️ Gemini API error — switching to profile-aware fallback:', err.message);
+      console.warn(
+        'Gemini API error — using fallback:',
+        err.message
+      );
     }
   }
 
-  // ── PROFILE-AWARE FALLBACK ENGINE ────────────────────────────────────────────
-  const q = userMessage.toLowerCase();
+  // ============================================================
+  // CASUAL CONVERSATION
+  // ============================================================
 
-  if (q.includes('learn next') || q.includes('what should i') || q.includes('study next')) {
+  if (
+    q === 'hi' ||
+    q === 'hii' ||
+    q === 'hello' ||
+    q === 'hey' ||
+    q === 'hey bro' ||
+    q === 'bro'
+  ) {
+    return `Hi ${name}! 👋
+
+I'm your AI Student Career Assistant.
+
+You can ask me things like:
+
+• What should I learn next?
+• I am weak in DSA. Give me a 30-day plan.
+• Which GATE subject should I focus on?
+• How should I prepare for a hackathon?
+• Am I ready for a technical interview?
+
+How can I help you today?`;
+  }
+
+  if (
+    q.includes('how are you') ||
+    q.includes("how's your") ||
+    q === 'how r u'
+  ) {
+    return `I'm doing well, ${name}! 😊
+
+I'm here to help you with your student-career preparation.
+
+You can ask me:
+
+• What should I learn next?
+• I am weak in DSA. Give me a 30-day plan.
+• Which GATE subject should I focus on?
+• How should I prepare for a hackathon?
+• Am I ready for a technical interview?`;
+  }
+
+  if (
+    q === 'thanks' ||
+    q === 'thank you' ||
+    q === 'thx'
+  ) {
+    return `You're welcome, ${name}! 😊
+
+You can ask me one of the supported student-career questions above whenever you need help.`;
+  }
+
+  // ============================================================
+  // 1. WHAT SHOULD I LEARN NEXT?
+  // ============================================================
+
+  if (
+    q.includes('learn next') ||
+    q.includes('what should i learn') ||
+    q.includes('what should i study') ||
+    q.includes('study next') ||
+    q.includes('next topic') ||
+    q.includes('what to learn next')
+  ) {
     return `Hello ${name}! Here is your personalized guidance for **${targetRole}**:
 
 **Current Strengths 💪**
 You already know ${progLangs} — solid foundations!
 
 **Top Priority Gap 🎯**
-Your biggest gaps are **${weakSubjects}**. These are critical for ${targetRole} roles at top companies.
+Your biggest gaps are **${weakSubjects}**. These are important for your career preparation.
 
 **Your Personalised 3-Day Plan (${studyHours} hrs/day)**
-1. Spend ${Math.min(studyHours, 2)} hrs on **${weakSubjects.split(',')[0].trim()}** fundamentals (SQL queries, normalization, transactions).
-2. Solve 3–5 LeetCode problems on Arrays & Strings to build DSA consistency.
-3. Build a small REST API project using Node.js + Express + MongoDB and push it to GitHub.
+
+1. Spend ${Math.min(
+      studyHours,
+      2
+    )} hrs on **${weakSubjects
+      .split(',')[0]
+      .trim()}** fundamentals.
+2. Solve 3–5 DSA problems on Arrays & Strings.
+3. Build or improve a small REST API project using Node.js + Express + MongoDB.
 
 Start with Day 1 today! 🚀`;
   }
 
-  if (q.includes('dsa') || q.includes('30-day') || q.includes('30 day') || q.includes('weak in dsa')) {
+  // ============================================================
+  // 2. DSA 30-DAY PLAN
+  // ============================================================
+
+  if (
+    q.includes('30-day') ||
+    q.includes('30 day') ||
+    q.includes('30 days') ||
+    q.includes('weak in dsa') ||
+    q.includes('weak at dsa') ||
+    q.includes('dsa plan')
+  ) {
     return `Here is your **30-Day DSA Battle Plan** for ${targetRole} interviews:
 
 **Week 1 — Foundations**
@@ -83,7 +217,7 @@ Start with Day 1 today! 🚀`;
 
 **Week 2 — Linear Data Structures**
 - Days 8–10: Linked Lists (Reversal, Cycle Detection)
-- Days 11–12: Stacks & Queues (Monotonic Stack, BFS)
+- Days 11–12: Stacks & Queues
 - Days 13–14: Recursion & Backtracking
 
 **Week 3 — Trees & Graphs**
@@ -97,85 +231,122 @@ Start with Day 1 today! 🚀`;
 📌 Tip: Dedicate at least 1.5 hrs of your ${studyHours} daily hours to consistent DSA practice.`;
   }
 
-  if (q.includes('hackathon') || q.includes('problem statement') || q.includes('mvp')) {
-    return `Great choice, ${name}! Here's the **6-Hour Hackathon Rapid Playbook** for ${targetRole}:
+  // ============================================================
+  // 3. GATE
+  // ============================================================
 
-**Hour 1** → Finalize problem statement + define 2 core MVP screens.
-**Hour 2** → Set up Vite React frontend + Express/Node API skeleton.
-**Hour 3–4** → Implement core user flow + connect to MongoDB.
-**Hour 5** → Deploy live link (Vercel + Render) and test end-to-end.
-**Hour 6** → Create 5-slide pitch deck: Problem → Tech Stack → Live Demo → Impact → Team.
-
-💡 **Winning Project Ideas** (from our 4Cr Job Guide):
-- 🏘️ **RentMate** — Tenant rental management (MERN Stack)
-- 💳 **FluxPay** — Cross-border payments (React Native + Firebase)
-- 🤖 **AI Career Navigator** — Student skill & career tracking (React + Gemini AI + Node)`;
-  }
-
-  if (q.includes('gate') || q.includes('subject')) {
+  if (
+    q === 'gate' ||
+    q.includes('gate preparation') ||
+    q.includes('gate cse') ||
+    q.includes('gate subject') ||
+    q.includes('subject should i focus') ||
+    q.includes('roadmap for gate') ||
+    q.includes('gate roadmap')
+  ) {
     return `For **GATE CSE** preparation, ${name}:
 
 Your recorded weak subjects are: **${weakSubjects}**
 
-**Subject Priority Order (highest to lowest GATE weightage):**
-1. 🔴 **${weakSubjects.split(',')[0]?.trim() || 'DBMS'}** — Highest priority. Cover in next 3 days.
+**Subject Priority Order:**
+
+1. 🔴 **${
+      weakSubjects.split(',')[0]?.trim() || 'DBMS'
+    }** — Highest priority.
 2. 🟠 Operating Systems — CPU scheduling, memory management, deadlocks.
 3. 🟡 Computer Networks — OSI layers, routing algorithms, TCP/IP.
 4. 🟢 Algorithms & DSA — Graph algorithms, sorting, DP.
 5. 🔵 Engineering Mathematics — Linear algebra, probability.
 
-📌 Spend ${Math.round(studyHours * 0.6)} hrs/day on weak subjects and 1 hr on daily practice MCQs.`;
+📌 Spend ${Math.round(
+      studyHours * 0.6
+    )} hrs/day on weak subjects and 1 hr on daily practice MCQs.`;
   }
 
-  if (q.includes('internship') || q.includes('suitable') || q.includes('apply')) {
-    return `For internship readiness, ${name}:
+  // ============================================================
+  // 4. HACKATHON
+  // ============================================================
 
-**Your Current Skill Profile:** ${progLangs}, ${techSkills}
+  if (
+    q.includes('hackathon') ||
+    q.includes('problem statement') ||
+    q.includes('mvp')
+  ) {
+    return `Great choice, ${name}! Here's the **6-Hour Hackathon Rapid Playbook** for ${targetRole}:
 
-**Best Matched Internship Roles:**
-- ✅ **Full Stack Developer Intern** (Startups / TechCorp) — 85% match with your React + Node.js stack.
-- ✅ **Frontend Developer Intern** (Adobe, Flipkart) — Strong React proficiency needed.
-- ⚠️ **Backend Engineer Intern** (Goldman Sachs, Flipkart) — Strengthen SQL/DBMS and system design.
+**Hour 1** → Finalize problem statement + define 2 core MVP screens.
 
-**Off-Campus Application Strategy (from our Job Hacking Guide):**
-1. Use LinkedIn with the 1-hour job filter hack: change \`f_TPR=r86400\` → \`f_TPR=r3600\`.
-2. Write a personalized cold-email referral request to a LinkedIn employee at your target company.
-3. Apply on Unstop, Internshala, AngelList, and company career pages directly.`;
+**Hour 2** → Set up React frontend + Express/Node API skeleton.
+
+**Hour 3–4** → Implement core user flow + connect to MongoDB.
+
+**Hour 5** → Deploy the live link and test everything end-to-end.
+
+**Hour 6** → Create a 5-slide pitch deck:
+
+Problem → Tech Stack → Live Demo → Impact → Team.
+
+Focus on building a working MVP instead of adding too many features. 🚀`;
   }
 
-  if (q.includes('interview') || q.includes('ready') || q.includes('technical')) {
+  // ============================================================
+  // 5. TECHNICAL INTERVIEW
+  // ============================================================
+
+  if (
+    q.includes('technical interview') ||
+    q.includes('interview readiness') ||
+    q.includes('am i ready') ||
+    q.includes('ready for interview') ||
+    q.includes('interview preparation') ||
+    q.includes('mock interview')
+  ) {
     return `**Technical Interview Readiness Check** for ${name} targeting **${targetRole}**:
 
-**✅ Strengths (Based on Your Profile):**
-- Languages: ${progLangs} — solid communication in interviews.
-- Frontend skills: React experience is a major positive.
+**Current Strengths 💪**
 
-**⚠️ Areas to Strengthen Before Interviews:**
-- **${weakSubjects}** — frequently tested in software engineer interviews.
-- **System Design basics** — explain how Twitter/Instagram stores posts.
-- **DSA** — aim for 75+ LeetCode easy/medium problems solved.
+- Languages: ${progLangs}
+- Frontend skills: React
+- Technical skills: ${techSkills}
 
-**HR Round — STAR Method:**
-Use our STAR Story Bank to prepare 4 personal incidents covering:
-- Leadership, Conflict Resolution, Failure & Recovery, Teamwork.
+**Areas to Strengthen 🎯**
 
-You're on track! Keep at it 💪`;
+- **${weakSubjects}**
+- DSA fundamentals
+- REST APIs and backend concepts
+- Project explanation
+- Technical communication
+
+**DSA Preparation**
+
+Aim to become comfortable with Arrays, Strings, Hashing, Linked Lists, Trees and Graphs.
+
+**Project Preparation**
+
+Be ready to explain:
+
+1. What problem your project solves
+2. Why you selected your technology stack
+3. How your backend works
+4. How your database works
+5. What challenges you faced
+
+You can improve your readiness step-by-step before interviews. 💪`;
   }
 
-  // Default personalized response
-  return `Great question, ${name}! As a **${targetRole}** aspirant with **${studyHours} hrs/day** available:
+  // ============================================================
+  // UNSUPPORTED QUESTIONS
+  // ============================================================
 
-**Immediate Focus Areas:**
-• Address your recorded weak subjects: **${weakSubjects}**
-• Build 2 deployed full-stack projects (e.g., RentMate or AI Career Navigator)
-• Solve 3 DSA problems daily and track progress in our platform
+  return `I can help you with these student-career questions, ${name}! 👇
 
-**Today's Suggested Plan:**
-1. ${Math.min(studyHours, 2)} hrs → **${weakSubjects.split(',')[0]?.trim() || 'Core CS'}** revision
-2. 1 hr → DSA practice (Arrays/Strings)
-3. Remaining → Project building or resource reading
+• What should I learn next?
+• I am weak in DSA. Give me a 30-day plan.
+• Which GATE subject should I focus on?
+• How should I prepare for a hackathon?
+• Am I ready for a technical interview?
 
-What specific area would you like to explore further today? 🎯`;
+Please ask me one of these types of questions, and I'll help you. 🎯`;
 };
 
 module.exports = { processAIChat };
