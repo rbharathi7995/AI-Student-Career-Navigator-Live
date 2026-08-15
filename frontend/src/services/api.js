@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const API = axios.create({
-  baseURL: '/api'
+  baseURL: 'https://ai-student-career-navigator-live.onrender.com/api'
 });
 
 // Interceptor to add JWT token to requests
